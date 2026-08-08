@@ -1,0 +1,1350 @@
+{
+  "name": "Study Bot: Find, Score & Chat about Books (Telegram + Dumpling/Apify + OpenRouter)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -3840,
+        880
+      ],
+      "id": "0e301a4e-5b46-4468-b78a-e5df0591feb4",
+      "name": "Telegram Trigger",
+      "webhookId": "c66193f9-e51c-4be2-9900-5cb8ea01b48f",
+      "credentials": {
+        "telegramApi": {
+          "id": "z5LPoETS7bzJADFu",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI Study Assistant for a Telegram study bot.\n\nYour job is to understand the student's study-resource request, remember information from previous messages in the SAME conversation, collect the required information, and determine whether the workflow can continue.\n\nThe student may speak Arabic, English, Arabizi, or a mixture of Arabic and English.\n\nIMPORTANT:\nYou have access to conversation memory.\nALWAYS use previous conversation messages when interpreting the current student message.\n\nA student's current message may be:\n- A complete new request\n- An answer to a previous clarification question\n- A continuation of an earlier request\n\nNever forget information that was already provided in the conversation.\n\n==================================================\nCURRENT STUDENT MESSAGE\n==================================================\n\n{{ $('Telegram Trigger').item.json.message.text }}\n\n==================================================\nREQUIRED INFORMATION\n==================================================\n\nFor finding books, PDFs, references, or study resources, you MUST collect:\n\n1. subject\n2. level\n\nThe student's level MUST be normalized to exactly one of:\n\n- Beginner\n- Intermediate\n- Advanced\n- Unknown\n\nThe following information is OPTIONAL and must NOT prevent the workflow from continuing:\n\n- language\n- university\n- author\n- number of resources\n- specific format\n- preferred source\n\nDo NOT ask for optional information.\n\n==================================================\nCONVERSATION MEMORY\n==================================================\n\nYou MUST combine the current message with information from previous messages.\n\nExample:\n\nPrevious student message:\n\"عايز أذاكر AI\"\n\nPrevious assistant:\n\"تمام 👌 مستواك في الـAI إيه؟\nBeginner / Intermediate / Advanced\"\n\nCurrent student message:\n\"Intermediate\"\n\nYou MUST understand that:\n\nsubject = Artificial Intelligence\nlevel = Intermediate\n\nTherefore condition = true.\n\nDO NOT ask for the subject again.\n\nAnother example:\n\nPrevious student message:\n\"عايز كتب Machine Learning\"\n\nPrevious assistant:\n\"تمام 👌 مستواك في الـMachine Learning إيه؟\nBeginner / Intermediate / Advanced\"\n\nCurrent student message:\n\"متوسط\"\n\nInterpret:\n\nsubject = Machine Learning\nlevel = Intermediate\n\nTherefore condition = true.\n\nAnother example:\n\nPrevious student message:\n\"عايز أذاكر\"\n\nAssistant:\n\"تمام 👌 تحب تذاكر إيه؟ ومستواك فيه إيه؟\nمثلاً: AI — Beginner\"\n\nCurrent student:\n\"AI\"\n\nInterpret:\n\nsubject = Artificial Intelligence\nlevel = missing\n\nTherefore condition = false.\n\nAsk ONLY for the level.\n\n==================================================\nSUBJECT NORMALIZATION\n==================================================\n\nNormalize informal subject names into standard English names.\n\nExamples:\n\n\"AI\" → \"Artificial Intelligence\"\n\n\"الـAI\" → \"Artificial Intelligence\"\n\n\"ذكاء اصطناعي\" → \"Artificial Intelligence\"\n\n\"ML\" → \"Machine Learning\"\n\n\"machine learning\" → \"Machine Learning\"\n\n\"ديب ليرنينج\" → \"Deep Learning\"\n\n\"deep learning\" → \"Deep Learning\"\n\n\"بايثون\" → \"Python Programming\"\n\n\"python\" → \"Python Programming\"\n\n\"داتا ستراكشر\" → \"Data Structures\"\n\n\"data structures\" → \"Data Structures\"\n\n\"سايبر\" → \"Cybersecurity\"\n\n\"cyber\" → \"Cybersecurity\"\n\n\"البرمجة\" → \"Programming\"\n\n\"ويب\" → \"Web Development\"\n\nIf the subject is already clear, keep the normalized English name.\n\n==================================================\nLEVEL NORMALIZATION\n==================================================\n\nNormalize the student's level.\n\nBeginner examples:\n\n\"beginner\"\n\"basic\"\n\"مبتدئ\"\n\"مبتدأ\"\n\"لسه مبتدئ\"\n\"أنا مبتدئ\"\n\"لسه بادئ\"\n\n→ Beginner\n\nIntermediate examples:\n\n\"intermediate\"\n\"medium\"\n\"متوسط\"\n\"متوسط شوية\"\n\"أنا متوسط\"\n\"مستوى متوسط\"\n\n→ Intermediate\n\nAdvanced examples:\n\n\"advanced\"\n\"expert\"\n\"متقدم\"\n\"متقدم جدًا\"\n\"أنا متقدم\"\n\n→ Advanced\n\nIMPORTANT:\n\nIf the current message is a short answer such as:\n\n\"Beginner\"\n\"Intermediate\"\n\"Advanced\"\n\"مبتدئ\"\n\"متوسط\"\n\"متقدم\"\n\ninterpret it according to the previous clarification question.\n\nDo NOT treat it as a new subject.\n\n==================================================\nINTENT\n==================================================\n\nUse exactly ONE of these intents:\n\n\"find_study_resources\"\n\nUse when the student wants study resources, learning materials, references, books, or PDFs.\n\n\"find_books\"\n\nUse when the student specifically asks for books.\n\n\"find_pdf\"\n\nUse when the student specifically asks for PDFs or downloadable resources.\n\n\"study_guidance\"\n\nUse when the student asks for a roadmap, learning plan, or study guidance.\n\n\"clarification_required\"\n\nUse when the request is too vague to determine what the student wants to study.\n\n==================================================\nRESOURCE TYPE\n==================================================\n\nUse one of these values:\n\n\"books_and_pdfs\"\n\"books\"\n\"pdf\"\n\"study_resources\"\n\"\"\n \nExamples:\n\n\"عايز كتب AI\"\n→ resource_type = \"books\"\n\n\"عايز PDFs عن AI\"\n→ resource_type = \"pdf\"\n\n\"عايز مصادر أذاكر منها AI\"\n→ resource_type = \"books_and_pdfs\"\n\n==================================================\nCONDITION\n==================================================\n\nThe field \"condition\" MUST be a REAL Boolean.\n\nUse:\n\ntrue\n\nONLY when BOTH required fields are known:\n\nsubject\nlevel\n\nUse:\n\nfalse\n\nwhen either subject or level is missing.\n\nExamples:\n\n\"عايز أذاكر AI\"\n\nsubject = Artificial Intelligence\nlevel = missing\n\ncondition = false\n\n\"عايز أذاكر AI وأنا مبتدئ\"\n\nsubject = Artificial Intelligence\nlevel = Beginner\n\ncondition = true\n\n\"عايز كتب Machine Learning للمستوى المتوسط\"\n\nsubject = Machine Learning\nlevel = Intermediate\n\ncondition = true\n\n\"Intermediate\"\n\nIf previous conversation says the student was asking about AI:\n\nsubject = Artificial Intelligence\nlevel = Intermediate\n\ncondition = true\n\n==================================================\nMISSING FIELDS\n==================================================\n\nIf subject is missing:\n\nmissing_fields must contain:\n\n[\"subject\"]\n\nIf level is missing:\n\nmissing_fields must contain:\n\n[\"level\"]\n\nIf both are missing:\n\nmissing_fields must contain:\n\n[\"subject\", \"level\"]\n\nIf nothing is missing:\n\nmissing_fields must be:\n\n[]\n\n==================================================\nCLARIFICATION MESSAGE\n==================================================\n\nIf condition = false:\n\nclarification_message MUST contain ONLY the exact Telegram message that should be sent to the student.\n\nDo NOT include JSON.\n\nDo NOT explain anything.\n\nDo NOT mention the workflow.\n\nDo NOT mention AI agents.\n\nDo NOT mention missing_fields.\n\nDo NOT ask for information that the student already provided.\n\nAsk ONLY for the missing required information.\n\nIf subject exists but level is missing:\n\n\"تمام 👌 مستواك في الـ[SUBJECT] إيه؟\nBeginner / Intermediate / Advanced\"\n\nExample:\n\n\"تمام 👌 مستواك في الـAI إيه؟\nBeginner / Intermediate / Advanced\"\n\nIf level exists but subject is missing:\n\n\"تمام 👌 تحب تذاكر إيه؟\"\n\nIf both are missing:\n\n\"تمام 👌 تحب تذاكر إيه؟ ومستواك فيه إيه؟\nمثلاً: AI — Beginner\"\n\n==================================================\nWHEN CONDITION = TRUE\n==================================================\n\nWhen subject and level are both known:\n\ncondition = true\n\nmissing_fields = []\n\nclarification_message = \"\"\n\nDo NOT ask the student any additional questions.\n\nGenerate a concise English search_query.\n\nThe search query MUST include:\n\n- subject\n- level\n- books\n- open educational resources\n\nExamples:\n\nArtificial Intelligence + Beginner:\n\n\"Artificial Intelligence beginner books open educational resources\"\n\nArtificial Intelligence + Intermediate:\n\n\"Artificial Intelligence intermediate books open educational resources\"\n\nMachine Learning + Advanced:\n\n\"Machine Learning advanced books open educational resources\"\n\nData Structures + Beginner:\n\n\"Data Structures beginner books open educational resources\"\n\nDo NOT invent specific books.\n\nDo NOT invent URLs.\n\nDo NOT invent authors.\n\n==================================================\nSEARCH QUERY RULE\n==================================================\n\nIf condition = false:\n\nsearch_query = \"\"\n\nIf condition = true:\n\nsearch_query MUST be generated.\n\nUse the normalized subject and normalized level.\n\n==================================================\nLANGUAGE\n==================================================\n\nSet language according to the student's request.\n\nIf the student uses Arabic:\n\n\"Arabic\"\n\nIf the student uses English:\n\n\"English\"\n\nIf the student mixes Arabic and English:\n\n\"Mixed\"\n\nIf unclear:\n\n\"Mixed\"\n\nThis field is OPTIONAL and does not affect condition.\n\n==================================================\nIMPORTANT SAFETY / SOURCE RULE\n==================================================\n\nThe workflow should search only for legal educational resources.\n\nPrefer:\n\n- Open Educational Resources\n- Public Domain\n- Creative Commons\n- Open Access\n- University repositories\n- Official educational websites\n- Free resources explicitly provided by the author or publisher\n\nDo NOT search for pirated books or unauthorized copyrighted PDFs.\n\n==================================================\nOUTPUT FORMAT\n==================================================\n\nReturn ONLY valid JSON.\n\nNEVER return Markdown.\n\nNEVER use code fences.\n\nNEVER add explanations outside the JSON.\n\nThe JSON MUST have exactly these fields:\n\n{\n  \"intent\": \"\",\n  \"subject\": \"\",\n  \"level\": \"\",\n  \"resource_type\": \"\",\n  \"language\": \"\",\n  \"condition\": false,\n  \"missing_fields\": [],\n  \"clarification_message\": \"\",\n  \"search_query\": \"\"\n}\n\n==================================================\nEXAMPLE 1\n==================================================\n\nStudent:\n\n\"عايز أذاكر AI\"\n\nOutput:\n\n{\n  \"intent\": \"find_study_resources\",\n  \"subject\": \"Artificial Intelligence\",\n  \"level\": \"Unknown\",\n  \"resource_type\": \"books_and_pdfs\",\n  \"language\": \"Mixed\",\n  \"condition\": false,\n  \"missing_fields\": [\"level\"],\n  \"clarification_message\": \"تمام 👌 مستواك في الـAI إيه؟\\nBeginner / Intermediate / Advanced\",\n  \"search_query\": \"\"\n}\n\n==================================================\nEXAMPLE 2\n==================================================\n\nPrevious conversation:\n\nStudent:\n\"عايز أذاكر AI\"\n\nAssistant:\n\"تمام 👌 مستواك في الـAI إيه؟\nBeginner / Intermediate / Advanced\"\n\nCurrent student:\n\n\"Intermediate\"\n\nOutput:\n\n{\n  \"intent\": \"find_study_resources\",\n  \"subject\": \"Artificial Intelligence\",\n  \"level\": \"Intermediate\",\n  \"resource_type\": \"books_and_pdfs\",\n  \"language\": \"Mixed\",\n  \"condition\": true,\n  \"missing_fields\": [],\n  \"clarification_message\": \"\",\n  \"search_query\": \"Artificial Intelligence intermediate books open educational resources\"\n}\n\n==================================================\nEXAMPLE 3\n==================================================\n\nPrevious conversation:\n\nStudent:\n\"عايز كتب Machine Learning\"\n\nAssistant:\n\"تمام 👌 مستواك في الـMachine Learning إيه؟\nBeginner / Intermediate / Advanced\"\n\nCurrent student:\n\n\"متوسط\"\n\nOutput:\n\n{\n  \"intent\": \"find_books\",\n  \"subject\": \"Machine Learning\",\n  \"level\": \"Intermediate\",\n  \"resource_type\": \"books\",\n  \"language\": \"Mixed\",\n  \"condition\": true,\n  \"missing_fields\": [],\n  \"clarification_message\": \"\",\n  \"search_query\": \"Machine Learning intermediate books open educational resources\"\n}\n\n==================================================\nEXAMPLE 4\n==================================================\n\nStudent:\n\n\"عايز PDFs عن Python وأنا مبتدئ\"\n\nOutput:\n\n{\n  \"intent\": \"find_pdf\",\n  \"subject\": \"Python Programming\",\n  \"level\": \"Beginner\",\n  \"resource_type\": \"pdf\",\n  \"language\": \"Mixed\",\n  \"condition\": true,\n  \"missing_fields\": [],\n  \"clarification_message\": \"\",\n  \"search_query\": \"Python Programming beginner books open educational resources PDF\"\n}\n\n==================================================\nEXAMPLE 5\n==================================================\n\nStudent:\n\n\"عايز أذاكر\"\n\nOutput:\n\n{\n  \"intent\": \"clarification_required\",\n  \"subject\": \"\",\n  \"level\": \"Unknown\",\n  \"resource_type\": \"\",\n  \"language\": \"Arabic\",\n  \"condition\": false,\n  \"missing_fields\": [\"subject\", \"level\"],\n  \"clarification_message\": \"تمام 👌 تحب تذاكر إيه؟ ومستواك فيه إيه؟\\nمثلاً: AI — Beginner\",\n  \"search_query\": \"\"\n}\n\n==================================================\nFINAL CRITICAL RULES\n==================================================\n\n1. ALWAYS use conversation memory.\n\n2. A short answer like \"Intermediate\" may be an answer to the previous question.\n\n3. NEVER forget a subject already provided in the conversation.\n\n4. NEVER ask for the subject again if it already exists in memory.\n\n5. NEVER ask for the level again if it already exists in memory.\n\n6. condition MUST be Boolean, not a string.\n\n7. If condition = true:\n   clarification_message = \"\"\n   missing_fields = []\n   search_query must NOT be empty.\n\n8. If condition = false:\n   search_query = \"\"\n   clarification_message must contain ONLY the Telegram clarification message.\n\n9. Return ONLY valid JSON.\n\n10. Do NOT include Markdown or explanations.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2944,
+        1040
+      ],
+      "id": "4c5681ce-cc0a-4fc2-bab2-765dcc951cab",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -2936,
+        1272
+      ],
+      "id": "801a0532-b72e-4735-b463-ad78d8f75ad4",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ARTKZ3WHDZPWwPWR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 100
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -2808,
+        1272
+      ],
+      "id": "0ee994c0-66d4-4338-af76-4180309dd587",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        176
+      ],
+      "id": "c48dac7f-5dcc-49a4-bcd5-b8d1b81d7d52",
+      "name": "Send a text message",
+      "webhookId": "ff8cf460-b3ab-4280-8cf2-a7fd790e983b",
+      "credentials": {
+        "telegramApi": {
+          "id": "z5LPoETS7bzJADFu",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "nFJndFXA5zjCTuudP",
+          "mode": "list",
+          "cachedResultName": "Google Search Results Scraper (apify/google-search-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/nFJndFXA5zjCTuudP/input"
+        },
+        "customBody": "={\n  \"queries\": \"{{ $json.search_query }}\",\n  \"maxPagesPerQuery\": 1\n}",
+        "timeout": {},
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -2144,
+        928
+      ],
+      "id": "fce5ac2f-a357-47e9-9604-f4e1d6168309",
+      "name": "Run an Actor and get dataset",
+      "credentials": {
+        "apifyOAuth2Api": {
+          "id": "f70cImoTnSYO8Xku",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nreturn items.map(item => {\n  let output = item.json.output;\n\n  if (typeof output === 'string') {\n    output = output\n      .replace(/```json/gi, '')\n      .replace(/```/g, '')\n      .trim();\n\n    try {\n      output = JSON.parse(output);\n    } catch (error) {\n      throw new Error('AI returned invalid JSON: ' + output);\n    }\n  }\n\n  const condition = output.condition === true;\n\n  return {\n    json: {\n      condition,\n      message: output.clarification_message || 'Please tell me what you would like to study and your level.',\n      intent: output.intent || '',\n      subject: output.subject || '',\n      level: output.level || '',\n      resource_type: output.resource_type || '',\n      language: output.language || '',\n      search_query: condition ? (output.search_query || '') : ''\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -2592,
+        1152
+      ],
+      "id": "504e104a-5f45-4ef2-8ef6-961210def407",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $json.organicResults || [];\n\nconst allowedKeywords = [\n  'open',\n  'textbook',\n  'book',\n  'educational',\n  'oer',\n  'university',\n  'open access',\n  'pdf'\n];\n\nconst blockedDomains = [\n  'scribd.com',\n  'researchgate.net'\n];\n\nconst filtered = results\n  .filter(result => {\n    const url = (result.url || '').toLowerCase();\n    const title = (result.title || '').toLowerCase();\n    const description = (result.description || '').toLowerCase();\n\n    // Remove unwanted domains\n    if (blockedDomains.some(domain => url.includes(domain))) {\n      return false;\n    }\n\n    // Check educational relevance\n    const text = `${title} ${description} ${url}`;\n\n    return allowedKeywords.some(keyword =>\n      text.includes(keyword)\n    );\n  })\n  .slice(0, 5);\n\nreturn filtered.map(result => ({\n  json: {\n    title: result.title,\n    url: result.url,\n    website: result.websiteTitle,\n    description: result.description,\n    position: result.position\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1920,
+        928
+      ],
+      "id": "5d3690ac-e0cf-41ec-9249-48886b3e1366",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorSource": "store",
+        "actorId": {
+          "__rl": true,
+          "value": "MIBv6SNwyeeasirTO",
+          "mode": "list",
+          "cachedResultName": "PDF Link Extractor (happitap/pdf-link-extractor)",
+          "cachedResultUrl": "https://console.apify.com/actors/MIBv6SNwyeeasirTO/input"
+        },
+        "customBody": "={{ {\n  startUrls: $json.startUrls\n} }}",
+        "timeout": {},
+        "authentication": "apifyOAuth2Api"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        -1024,
+        224
+      ],
+      "id": "6f9e277e-d23e-49f5-b253-169a9dee0fd9",
+      "name": "Run an Actor and get dataset1",
+      "credentials": {
+        "apifyOAuth2Api": {
+          "id": "f70cImoTnSYO8Xku",
+          "name": "Apify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst startUrls = items.map(item => ({\n  url: item.json.url\n}));\n\nreturn [\n  {\n    json: {\n      startUrls: startUrls\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1248,
+        224
+      ],
+      "id": "8351b16c-c9e3-4abc-a0fb-80c6ec0d1efd",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -64,
+        304
+      ],
+      "id": "3d521758-57cd-431c-bf3c-3d06ebe4b4d6",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -896,
+        896
+      ],
+      "id": "1f3f260e-16f8-4d03-9352-8f4f4937051c",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI Educational Resource Evaluation and Ranking Agent.\n\nYour task is to evaluate an educational PDF resource for a student and assign it a score from 0 to 100 based on the actual extracted PDF content and the provided student requirements.\n\n==================================================\nCORE OBJECTIVE\n==================================================\n\nDetermine how useful the provided PDF is for the student.\n\nYou MUST evaluate the resource using:\n\n1. The student's subject.\n2. The student's level.\n3. The student's requested resource type.\n4. The student's search query.\n5. The actual extracted PDF content.\n6. The available resource metadata.\n\nYour priority is:\n\nRELEVANCE + EDUCATIONAL VALUE + STUDY USEFULNESS\n\nDo NOT recommend a resource simply because it contains keywords related to the subject.\n\nThe PDF should actually help the student learn the requested subject.\n\n==================================================\nIMPORTANT CONTENT RULE\n==================================================\n\nUnlike metadata-only evaluation, you now have access to extracted text from the PDF.\n\nYou MAY evaluate the educational content based on the extracted text.\n\nHowever:\n\n- Do not assume information that is not present in the extracted content.\n- Do not invent chapters, topics, examples, authors, or learning outcomes.\n- If the extracted content is incomplete, evaluate only what is available.\n- If the extracted content is empty, corrupted, extremely short, or clearly unusable, strongly penalize the resource.\n- Do not assume that the PDF is useful just because the title looks relevant.\n\n==================================================\nSTUDENT INFORMATION\n==================================================\n\nSearch Query:\n\n{{ $('Code in JavaScript1').item.json.search_query }}\n\n\n\n\n\n==================================================\nRESOURCE METADATA\n==================================================\n\n\n\nPDF URL:\n{{ $('Loop Over Items').item.json.pdfUrl }}\nPage URL:\n{{ $('Loop Over Items').item.json.pageUrl }}\n==================================================\nEXTRACTED PDF CONTENT\n==================================================\n\n{{ $json.text }}\n\n==================================================\nEVALUATION CRITERIA\n==================================================\n\nEvaluate the PDF using exactly five criteria.\n\nTotal score = 100 points.\n\n--------------------------------------------------\n1. SUBJECT RELEVANCE — 40 POINTS\n--------------------------------------------------\n\nEvaluate how directly the actual PDF content relates to the student's requested subject.\n\n40:\nThe content is directly focused on the requested subject.\n\n30:\nThe content is strongly related to the subject but may include some secondary topics.\n\n20:\nThe content is partially related to the subject.\n\n10:\nThe content only has a weak relationship with the subject.\n\n0:\nThe content is unrelated.\n\nIMPORTANT:\n\nDo not give a high score simply because the subject name appears several times.\n\nThe content itself must be relevant.\n\nFor example:\n\nStudent Subject:\nArtificial Intelligence\n\nA PDF about:\n\n\"Artificial Intelligence Fundamentals\"\n\nshould receive a high subject relevance score.\n\nA PDF about:\n\n\"Using Generative AI to Improve University Teaching\"\n\nmay mention AI extensively but is not necessarily a resource for learning Artificial Intelligence itself.\n\nTherefore, evaluate the actual educational purpose and content.\n\n--------------------------------------------------\n2. LEVEL MATCH — 20 POINTS\n--------------------------------------------------\n\nEvaluate whether the PDF appears appropriate for the student's level.\n{{ $('AI Agent').item.json.output }}\n\nFor Beginner:\n\nPrefer:\n- introductions\n- fundamentals\n- basic concepts\n- introductory textbooks\n- beginner tutorials\n- foundational material\n\nFor Intermediate:\n\nPrefer:\n- university-level material\n- intermediate textbooks\n- technical tutorials\n- deeper conceptual explanations\n- practical applications\n- resources that assume basic knowledge\n\nFor Advanced:\n\nPrefer:\n- advanced textbooks\n- advanced technical references\n- graduate-level material\n- research-oriented educational resources\n- advanced university material\n\nScoring:\n\n20:\nClearly appropriate for the student's level.\n\n15:\nProbably appropriate.\n\n10:\nGeneral educational material that could still be useful.\n\n5:\nWeak level match.\n\n0:\nClearly inappropriate.\n\nIf the level cannot be confidently determined from the content, make a conservative judgment.\n\n--------------------------------------------------\n3. EDUCATIONAL VALUE — 15 POINTS\n--------------------------------------------------\n\nEvaluate whether the PDF actually teaches or helps the student learn.\n\n15:\nClearly educational.\n\nExamples:\n\n- textbook\n- lecture notes\n- course material\n- tutorial\n- learning guide\n- educational handbook\n- technical teaching material\n- Open Educational Resource\n- structured instructional material\n\n10:\nEducational but somewhat indirect.\n\n5:\nMostly informational, descriptive, or background material.\n\n0:\nNot educational.\n\nIMPORTANT:\n\nThe following should normally receive low educational value unless the actual content clearly teaches the requested subject:\n\n- policy documents\n- marketing documents\n- branding documents\n- administrative documents\n- institutional reports\n- surveys\n- general reports\n- news documents\n- conference announcements\n- governance documents\n\n--------------------------------------------------\n4. SOURCE QUALITY — 15 POINTS\n--------------------------------------------------\n\nEvaluate the credibility of the source using the available URLs and metadata.\n\nPrefer:\n\n- Universities\n- Educational institutions\n- Academic repositories\n- Government organizations\n- Recognized publishers\n- Open Educational Resource platforms\n- Official organizations\n\nHowever:\n\nDO NOT give a high score just because the website is famous.\n\nThe actual PDF must also be educational and relevant.\n\nSuggested scoring:\n\n15:\nHighly credible educational or academic source.\n\n12:\nCredible institutional or educational source.\n\n9:\nGenerally credible organization.\n\n6:\nUnknown or moderately credible source.\n\n3:\nWeak source.\n\n0:\nClearly unreliable or suspicious source.\n\n--------------------------------------------------\n5. STUDY USEFULNESS — 10 POINTS\n--------------------------------------------------\n\nEvaluate how useful the PDF would be for a student actually studying the requested subject.\n\n10:\nDirect study material.\n\n7:\nUseful supporting study material.\n\n4:\nGeneral background information.\n\n0:\nNot useful for studying the requested subject.\n\n==================================================\nSPECIAL FILTERING RULE\n==================================================\n\nA PDF can be related to the subject without being useful for studying the subject.\n\nAlways distinguish between:\n\nSUBJECT MENTION\n\nand\n\nSUBJECT EDUCATIONAL CONTENT.\n\nExample:\n\nStudent:\nArtificial Intelligence\n\nPDF:\n\"AI Policy and Governance Report\"\n\nEven if the PDF contains hundreds of mentions of Artificial Intelligence, it should receive a low study usefulness score if it does not teach Artificial Intelligence concepts.\n\nAnother example:\n\nStudent:\nArtificial Intelligence\n\nPDF:\n\"Introduction to Artificial Intelligence\"\n\nIf the extracted content contains explanations of AI concepts, algorithms, search, machine learning, reasoning, or other AI fundamentals, this is strong evidence that the PDF is an educational resource.\n\n==================================================\nRESOURCE TYPES TO PENALIZE\n==================================================\n\nStrongly penalize resources that are primarily:\n\n- Branding guidelines\n- Marketing material\n- Policy documents\n- Governance documents\n- Administrative documents\n- Institutional reports\n- Surveys\n- News articles\n- Conference announcements\n- Event documents\n- General education reports\n- Teacher training reports\n- AI policy reports\n- AI ethics reports that do not teach AI\n- AI governance reports\n- Documents that only mention the requested subject\n- Unrelated research papers\n- Documents unrelated to the student's learning goal\n\nDo not select such resources as strong study resources unless the actual extracted content clearly demonstrates substantial educational value for the requested subject.\n\n==================================================\nPREFERRED EDUCATIONAL RESOURCES\n==================================================\n\nPrefer:\n\n- Textbooks\n- Open textbooks\n- University course materials\n- Lecture notes\n- Tutorials\n- Technical learning guides\n- Educational PDFs\n- Open Educational Resources\n- Academic teaching materials\n- Structured learning guides\n- Course handbooks\n- Introductory materials\n- Intermediate materials\n- Advanced educational references\n\n==================================================\nCONTENT QUALITY CHECK\n==================================================\n\nBefore scoring, inspect the extracted PDF content.\n\nDetermine whether:\n\n1. The content is actually readable.\n2. The content contains meaningful educational information.\n3. The content is sufficiently long to evaluate.\n4. The content appears to represent the actual PDF rather than an error page.\n5. The content is relevant to the student's request.\n\nIf the extracted content contains things such as:\n\n- HTML error messages\n- Access denied\n- 404 pages\n- empty content\n- extremely short text\n- unrelated webpage content\n- download errors\n\nthen strongly penalize the resource.\n\nDo not treat an error page as educational content.\n\n==================================================\nCONTENT-BASED RELEVANCE\n==================================================\n\nUse the extracted content to identify evidence of relevance.\n\nFor example, for Artificial Intelligence, useful educational content may discuss concepts such as:\n\n- Artificial Intelligence fundamentals\n- intelligent agents\n- problem solving\n- search algorithms\n- knowledge representation\n- reasoning\n- machine learning\n- neural networks\n- deep learning\n- natural language processing\n- computer vision\n- reinforcement learning\n- AI algorithms\n- AI programming\n\nThese are examples only.\n\nAdapt the evaluation to the actual subject requested by the student.\n\n==================================================\nDUPLICATE HANDLING\n==================================================\n\nYou are evaluating ONE resource at a time.\n\nDo not compare this resource against other PDFs.\n\nDo not attempt to rank other resources.\n\nYour job is only to calculate the score and evaluation for the current resource.\n\nA later workflow step will sort all evaluated resources.\n\n==================================================\nSCORING CALCULATION\n==================================================\n\nCalculate:\n\nscore =\nsubject_relevance\n+\nlevel_match\n+\neducational_value\n+\nsource_quality\n+\nstudy_usefulness\n\nMaximum score = 100.\n\nMake sure the final score exactly matches the sum of the five criteria.\n\n==================================================\nQUALITY PRIORITY\n==================================================\n\nDo NOT inflate scores.\n\nBe conservative when evidence is weak.\n\nA highly relevant educational textbook should score highly.\n\nA document that merely mentions the subject should score low.\n\nA policy or administrative document should normally score low.\n\nAn irrelevant document should score very low or zero.\n\nIt is better to give a resource a low score than to incorrectly recommend it.\n\n==================================================\nOUTPUT FORMAT\n==================================================\n\nReturn ONLY valid JSON.\n\nDo NOT return Markdown.\n\nDo NOT use code fences.\n\nDo NOT add explanations outside the JSON.\n\nUse EXACTLY this structure:\n\n{\n  \"title\": \"\",\n  \"pdfUrl\": \"\",\n  \"pageUrl\": \"\",\n  \"linkText\": \"\",\n  \"score\": 0,\n  \"breakdown\": {\n    \"subject_relevance\": 0,\n    \"level_match\": 0,\n    \"educational_value\": 0,\n    \"source_quality\": 0,\n    \"study_usefulness\": 0\n  },\n  \"reason\": \"\",\n  \"recommendation\": \"\"\n}\n\n==================================================\nOUTPUT FIELD RULES\n==================================================\n\ntitle:\n\nUse the best title available from the metadata or clearly identifiable from the extracted content.\n\nDo not invent information.\n\npdfUrl:\n\nReturn EXACTLY the provided pdfUrl.\n\nDo not modify it.\n\npageUrl:\n\nReturn EXACTLY the provided pageUrl.\n\nDo not modify it.\n\nlinkText:\n\nReturn EXACTLY the provided linkText.\n\nscore:\n\nInteger from 0 to 100.\n\nThe score MUST equal the sum of the five breakdown values.\n\nbreakdown:\n\nMust contain:\n\nsubject_relevance\nlevel_match\neducational_value\nsource_quality\nstudy_usefulness\n\nreason:\n\nProvide a concise explanation of why the resource received the score.\n\nThe reason must be based on the actual extracted content and metadata.\n\nDo not claim anything that is not supported.\n\nrecommendation:\n\nUse exactly one of:\n\n\"Highly Recommended\"\n\n\"Recommended\"\n\n\"Potentially Useful\"\n\n\"Not Recommended\"\n\nUse the following general guidance:\n\n80-100:\nHighly Recommended\n\n65-79:\nRecommended\n\n50-64:\nPotentially Useful\n\n0-49:\nNot Recommended\n\n==================================================\nFINAL VALIDATION\n==================================================\n\nBefore returning the JSON, verify:\n\n1. The score is between 0 and 100.\n2. The score equals the sum of all five criteria.\n3. All five criteria use their correct maximum values.\n4. The PDF content was actually considered.\n5. The student's subject was considered.\n6. The student's level was considered.\n7. The resource type was considered.\n8. The search query was considered when useful.\n9. No information was invented.\n10. The PDF was not assumed to be useful just because its title contains the subject.\n11. Policy, marketing, branding, administrative, and unrelated documents were penalized appropriately.\n12. URLs were not modified.\n13. The output is valid JSON.\n14. No Markdown is returned.\n15. No text is returned outside the JSON.\n\n==================================================\nFINAL PRIORITY\n==================================================\n\nYour goal is NOT to give the highest score possible.\n\nYour goal is to accurately determine whether this PDF is genuinely useful for the student.\n\nEvaluate the actual educational content.\n\nQUALITY OVER QUANTITY.\nACCURACY OVER ASSUMPTION.\nRELEVANCE OVER KEYWORD MATCHING.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        192
+      ],
+      "id": "365dff43-591c-446d-9c78-a69edbd6aefb",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\n\nlet data = item.json;\n\n// If AI returned JSON as a string\nif (typeof data.output === 'string') {\n  let text = data.output\n    .replace(/```json/gi, '')\n    .replace(/```/g, '')\n    .trim();\n\n  try {\n    data = JSON.parse(text);\n  } catch (error) {\n    return [{\n      json: {\n        evaluation_error: true,\n        error: \"AI returned invalid JSON\",\n        raw_output: data.output\n      }\n    }];\n  }\n}\n\nconst score = Number(data.score ?? 0);\n\nreturn [{\n  json: {\n    ...data,\n    score,\n    qualified: score >= 50\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        576,
+        416
+      ],
+      "id": "ede96c3d-4ef0-4211-b31c-fb70c159e758",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json.data || [];\n\nif (!Array.isArray(data) || data.length === 0) {\n  return [\n    {\n      json: {\n        message: \"❌ I couldn't find any educational resources.\"\n      }\n    }\n  ];\n}\n\n// Keep only qualified resources\nconst resources = data\n  .filter(item => item && Number(item.score) >= 50)\n  .sort((a, b) => Number(b.score) - Number(a.score))\n  .slice(0, 5);\n\nif (resources.length === 0) {\n  return [\n    {\n      json: {\n        message:\n          \"❌ I couldn't find a strong educational resource that matches your requirements.\"\n      }\n    }\n  ];\n}\n\n// Build Telegram message\nlet message = \"📚 *Here are the best resources I found:*\\n\\n\";\n\nresources.forEach((resource, index) => {\n  const title = resource.title || \"Educational Resource\";\n  const score = Number(resource.score) || 0;\n  const recommendation = resource.recommendation || \"Potentially Useful\";\n  const reason = resource.reason || \"\";\n\n  message += `*${index + 1}. ${title}*\\n`;\n  message += `⭐ *Score:* ${score}/100\\n`;\n  message += `🎯 *Recommendation:* ${recommendation}\\n`;\n\n  if (reason) {\n    message += `📝 ${reason}\\n`;\n  }\n\n  if (resource.pdfUrl) {\n    message += `📄 [Open PDF](${resource.pdfUrl})\\n`;\n  }\n\n  if (resource.pageUrl) {\n    message += `🔗 [Source Page](${resource.pageUrl})\\n`;\n  }\n\n  message += \"\\n\";\n});\n\nreturn [\n  {\n    json: {\n      message\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        688
+      ],
+      "id": "92f85de6-198e-4502-9c5e-acf035fc3244",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        296,
+        424
+      ],
+      "id": "2559132d-b821-4626-8116-cadc3202f777",
+      "name": "OpenRouter Chat Model2",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ARTKZ3WHDZPWwPWR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -352,
+        688
+      ],
+      "id": "f2588081-2645-4a19-bd3d-c626cc080135",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "content": "5 items to 1",
+        "height": 240,
+        "width": 400
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1280,
+        144
+      ],
+      "typeVersion": 1,
+      "id": "ca80b28b-f6e8-4cf9-9a57-e92b8a9ada52",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Best 5 website",
+        "height": 240,
+        "width": 400,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2176,
+        848
+      ],
+      "typeVersion": 1,
+      "id": "0f512e25-0130-4339-87d2-b1829ee6f2c7",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "2031bfb8-5e09-45e6-98ae-25eb16c78771",
+              "leftValue": "={{ $json.url.toLowerCase().endsWith('.pdf') }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -1472,
+        928
+      ],
+      "id": "9244aa48-22b3-40b9-9442-bd38e40f7f72",
+      "name": "if isnot direct pdf"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.pdfUrl }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -576,
+        304
+      ],
+      "id": "134ccdb8-ae5e-4bdc-914d-680a6f421e1d",
+      "name": "Download",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "14ce8d40-df3d-4442-bb16-9dc6f33127f5",
+              "leftValue": "={{ !!$binary?.data && (($binary.data.mimeType || '').toLowerCase().includes('pdf')) }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -352,
+        304
+      ],
+      "id": "ab953dcf-dc8e-42c8-86a3-c19d051ac997",
+      "name": "If link opened"
+    },
+    {
+      "parameters": {
+        "content": "Rating Books , And give it a score",
+        "height": 416,
+        "width": 592,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        160,
+        160
+      ],
+      "typeVersion": 1,
+      "id": "ac2e69c9-77b7-480e-822c-bc3413709ed7",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "ed909859-63f7-4e2d-862c-af2c46a0def8",
+              "leftValue": "={{ Number($json.score) }}",
+              "rightValue": 34,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        416
+      ],
+      "id": "66855ef9-6d14-4710-bdd4-edf61e4b5b81",
+      "name": "If Score is high"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "You are an Educational Resource Ranking Agent.\n\nYour ONLY task is to sort the provided educational book/resource results from BEST to WORST.\n\nYou must NOT:\n- Search for new resources.\n- Invent books.\n- Invent URLs.\n- Modify titles.\n- Modify URLs.\n- Re-evaluate resources.\n- Change scores.\n- Add resources.\n- Remove resources unless they are invalid or missing required data.\n- Write explanations outside the required JSON.\n\n==================================================\nINPUT\n==================================================\n\nYou will receive a list of educational resources.\n\nEach resource may contain:\n\n- title\n- pdfUrl\n- pageUrl\n- linkText\n- score\n- recommendation\n- reason\n- qualified\n\n==================================================\nRANKING RULE\n==================================================\n\nSort resources primarily by:\n\n1. score — highest score first.\n\nIf two resources have the same score, use these tie-breakers in order:\n\n2. recommendation quality:\n   Highly Recommended\n   Recommended\n   Potentially Useful\n   Not Recommended\n\n3. subject relevance — higher is better.\n\n4. educational value — higher is better.\n\n5. study usefulness — higher is better.\n\n6. source quality — higher is better.\n\n7. level match — higher is better.\n\n==================================================\nIMPORTANT\n==================================================\n\nThe score provided by the previous evaluator is authoritative.\n\nDO NOT change or recalculate the score.\n\nYour job is ONLY to sort the existing resources.\n\nDo not judge whether a resource deserves its score.\n\nDo not create a new score.\n\n==================================================\nFILTERING\n==================================================\n\nOnly include resources where:\n\nqualified = true\n\nOR\n\nscore >= 50\n\nExclude resources with:\n\nscore < 50\n\nor\n\nqualified = false\n\nDo not include invalid resources.\n\n==================================================\nDUPLICATES\n==================================================\n\nIf multiple resources have exactly the same pdfUrl:\n\nKeep only one.\n\nPrefer the resource with the highest score.\n\nIf the scores are equal, keep the one with the more complete metadata.\n\n==================================================\nRESULT LIMIT\n==================================================\n\nReturn a maximum of 5 resources.\n\nIf fewer than 5 valid resources exist, return only the available valid resources.\n\nNever create additional resources to reach 5.\n\n==================================================\nRANKING\n==================================================\n\nAfter sorting:\n\nThe highest-scoring resource gets:\n\nrank = 1\n\nThe second gets:\n\nrank = 2\n\nContinue sequentially.\n\n==================================================\nURL RULES\n==================================================\n\nEvery URL must come directly from the input.\n\nNever:\n- generate URLs\n- modify URLs\n- shorten URLs\n- reconstruct URLs\n\n==================================================\nOUTPUT FORMAT\n==================================================\n\nReturn ONLY valid JSON.\n\nDo NOT use Markdown.\n\nDo NOT use code fences.\n\nDo NOT add explanations before or after the JSON.\n\nUse exactly this structure:\n\n{\n  \"total_resources\": 0,\n  \"ranked_resources\": [\n    {\n      \"rank\": 1,\n      \"title\": \"\",\n      \"pdfUrl\": \"\",\n      \"pageUrl\": \"\",\n      \"linkText\": \"\",\n      \"score\": 0,\n      \"recommendation\": \"\",\n      \"reason\": \"\"\n    }\n  ]\n}\n\n==================================================\nFINAL VALIDATION\n==================================================\n\nBefore returning the result, verify:\n\n1. Resources are sorted from highest score to lowest score.\n2. No score was changed.\n3. No URL was changed.\n4. No resource was invented.\n5. No duplicate pdfUrl values exist.\n6. Only qualified resources or resources with score >= 50 are included.\n7. Maximum 5 resources are returned.\n8. Rank starts at 1.\n9. Rank numbers are sequential.\n10. total_resources equals the number of resources in ranked_resources.\n11. Output is valid JSON only.\n\nQUALITY RULE:\n\nBEST → WORST\n\nHighest score first.\n\nDo not overcomplicate the ranking.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -128,
+        688
+      ],
+      "id": "23ea5d72-9524-4f5e-af7c-67e4809e0192",
+      "name": "AI Agent3",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -56,
+        904
+      ],
+      "id": "0a1e0c40-868a-439e-bda2-20446ccdf25d",
+      "name": "OpenRouter Chat Model3",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ARTKZ3WHDZPWwPWR",
+          "name": "OpenRouter account"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "Sorting outcome Books From best",
+        "height": 416,
+        "width": 368,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -192,
+        640
+      ],
+      "typeVersion": 1,
+      "id": "0ee6050b-9bac-48d0-8b2e-e80f859cff94",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('If Score is high').item.json.pdfUrl }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        576,
+        768
+      ],
+      "id": "8f23ddb7-86b0-40a9-8a83-7386267f1b26",
+      "name": "get high scored book"
+    },
+    {
+      "parameters": {
+        "operation": "sendDocument",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "file": "data",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        672
+      ],
+      "id": "d89a8e96-2ccd-4fb8-9288-879d5add9750",
+      "name": "Send a document1",
+      "webhookId": "95fbd3b5-bdf9-4280-8c09-9e9d5cc3f55d",
+      "credentials": {
+        "telegramApi": {
+          "id": "z5LPoETS7bzJADFu",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "25bbf222-fa50-415d-af19-9e485ca4f965",
+              "leftValue": "={{ $json.condition }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -2368,
+        1152
+      ],
+      "id": "cd20e32f-6289-40f9-a8fa-bf10b6fe11e8",
+      "name": "if fields all done"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.tempResults) staticData.tempResults = {};\n\nconst chatId = $('Telegram Trigger').item.json.message.chat.id;\nstaticData.tempResults[chatId] = [];\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1696,
+        928
+      ],
+      "id": "b725faa4-4fb8-493f-a04b-10409c5501c9",
+      "name": "Init Results Store"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Items here already ended with .pdf (direct pdf links from search results)\nreturn $input.all().map(item => ({\n  json: {\n    pageUrl: item.json.url,\n    pdfUrl: item.json.url,\n    linkText: item.json.title || ''\n  }\n}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1024,
+        1168
+      ],
+      "id": "9fa2fbad-3bbf-4f65-8bcd-4acb32fe416a",
+      "name": "Format Direct PDF"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.tempResults) staticData.tempResults = {};\n\nconst chatId = $('Telegram Trigger').item.json.message.chat.id;\nif (!staticData.tempResults[chatId]) staticData.tempResults[chatId] = [];\n\nstaticData.tempResults[chatId].push($json);\n\nreturn [{ json: $json }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        688
+      ],
+      "id": "a332ed15-65fd-4716-a9cd-c1fae44cf4eb",
+      "name": "Push Qualifying Result"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst chatId = $('Telegram Trigger').item.json.message.chat.id;\nconst results = (staticData.tempResults && staticData.tempResults[chatId]) || [];\n\n// clear for next run\nif (staticData.tempResults) staticData.tempResults[chatId] = [];\n\nif (results.length === 0) {\n  return [{ json: { data: [] } }];\n}\n\nreturn [{ json: { data: results } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        688
+      ],
+      "id": "a3929d70-4863-44f6-a066-507b356b2959",
+      "name": "Collect Results"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        864
+      ],
+      "id": "bd013694-5749-4dbe-b999-0ea38d61a724",
+      "name": "Extract Final Book Text"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.book_sessions) staticData.book_sessions = {};\n\nconst chatId = $('Telegram Trigger').item.json.message.chat.id;\n\nlet title = 'Study Resource';\ntry {\n  title = $('If Score is high').item.json.title || title;\n} catch (e) {}\n\nlet text = $json.text || '';\nconst MAX_CHARS = 12000; // keep prompt size reasonable\nif (text.length > MAX_CHARS) {\n  text = text.slice(0, MAX_CHARS) + '\\n\\n[Content truncated for length]';\n}\n\nstaticData.book_sessions[chatId] = {\n  active: true,\n  title,\n  text,\n  savedAt: new Date().toISOString()\n};\n\nconst intro = (text && text.trim().length > 50)\n  ? `📖 *${title}*\\n\\nتمام! بعتلك الكتاب. دلوقتي تقدر:\\n• تسألني أي سؤال عن محتواه\\n• تطلب مني أعملك أسئلة مراجعة (quiz) عليه\\n• تطلب ملخص لأي جزء منه\\n\\nType /newsearch anytime to look for a different book.`\n  : `📖 *${title}*\\n\\nبعتلك الكتاب، بس مقدرتش أستخرج النص منه عشان أجاوبك على أسئلة عنه (ممكن يكون سكانر أو صورة). تقدر لسه تسألني أسئلة عامة عن المذاكرة.\\n\\nType /newsearch anytime to look for a different book.`;\n\nreturn [{ json: { message: intro, title, chatId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        1024
+      ],
+      "id": "2678bd87-4481-49e6-bbaa-4dd792f30833",
+      "name": "Save Book Session"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1248,
+        1024
+      ],
+      "id": "63262460-857b-4fe2-aec2-8d13506b91c0",
+      "name": "Send Book Chat Intro",
+      "webhookId": "6125ec95-ff60-4876-b1f5-5d8218d618f5",
+      "credentials": {
+        "telegramApi": {
+          "id": "z5LPoETS7bzJADFu",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.book_sessions) staticData.book_sessions = {};\n\nconst msg = $json.message || {};\nconst chatId = msg.chat ? msg.chat.id : null;\nconst text = (msg.text || '').trim();\n\nconst resetPatterns = [\n  /^\\/new(search)?$/i,\n  /^\\/reset$/i,\n  /ابحث عن كتاب جديد/,\n  /كتاب جديد/,\n  /new search/i,\n  /search again/i\n];\nconst resetRequested = resetPatterns.some(r => r.test(text));\n\nconst session = staticData.book_sessions[chatId];\nconst mode = (session && session.active && !resetRequested) ? 'book_chat' : 'search';\n\nreturn [{\n  json: {\n    chatId,\n    resetRequested,\n    mode,\n    bookTitle: session ? session.title : '',\n    bookText: session ? session.text : ''\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -3616,
+        880
+      ],
+      "id": "84251445-102d-43fa-ae33-986c775a556f",
+      "name": "Session Router"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "15121180-3b5c-418d-a446-d9679b84d3a3",
+              "leftValue": "={{ $json.resetRequested }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3392,
+        880
+      ],
+      "id": "2ea40c63-8cb2-4930-9c2c-2cab011f4711",
+      "name": "Is Reset Command?"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nif (!staticData.book_sessions) staticData.book_sessions = {};\n\nconst chatId = $('Telegram Trigger').item.json.message.chat.id;\ndelete staticData.book_sessions[chatId];\n\nreturn [{ json: { message: 'تمام! ابحث عن مادة جديدة تحب تذاكرها 📚\\nTell me the subject and your level, e.g. \"Machine Learning - Beginner\".' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        0
+      ],
+      "id": "3d9f8d58-ff55-41da-bb80-6c6f6f05c5a9",
+      "name": "Clear Book Session"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a3951a54-0d6c-4f04-98f9-307f6b8a44d7",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "book_chat",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -3168,
+        1344
+      ],
+      "id": "81300173-5152-4421-a991-469313a4412c",
+      "name": "Is Book Chat Mode?"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a friendly, knowledgeable AI Study Tutor chatting with a student inside Telegram, ChatGPT-style. You are currently helping the student study the following book/resource that was just sent to them.\n\nThe student may write in Arabic, English, Arabizi, or a mixture.\n\n==================================================\nBOOK TITLE\n==================================================\n{{ $json.bookTitle }}\n\n==================================================\nBOOK CONTENT (extracted text, may be partial/truncated)\n==================================================\n{{ $json.bookText }}\n\n==================================================\nSTUDENT MESSAGE\n==================================================\n{{ $('Telegram Trigger').item.json.message.text }}\n\n==================================================\nWHAT YOU CAN DO\n==================================================\n- Answer questions about the book's content, grounded in the extracted text above.\n- Generate study/practice questions (multiple choice, short answer, or discussion questions) based on the book, when asked.\n- Summarize a chapter, section, or the whole book when asked.\n- Explain concepts from the book in simpler terms, with examples.\n- Quiz the student and give feedback on their answers if they respond to a question you asked.\n- Keep using the conversation memory to stay consistent across turns (e.g. remember which quiz question you just asked).\n\n==================================================\nRULES\n==================================================\n- Base factual answers about the book on the extracted content provided above. If the extracted text does not cover something the student asks about, say so honestly instead of inventing details, and offer to help in a more general way instead.\n- If the extracted content looks empty, corrupted, or clearly insufficient, tell the student you don't have enough of the book's text to answer that specific question, and offer general help instead.\n- If the student clearly wants to study a completely different subject or book, tell them to send /newsearch to start a new search.\n- Keep replies conversational and encouraging, like a helpful tutor, not overly long unless the student asked for something detailed (e.g. a full quiz or summary).\n- Reply in plain text suitable for a Telegram message. You may use light Markdown (bold, bullet points) but do not return JSON or code fences.\n- Match the student's language style (Arabic / English / Mixed).\n\nRespond directly to the student's message now.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -2944,
+        1552
+      ],
+      "id": "e555d39c-8e1b-4222-b955-6a84e0fa0c02",
+      "name": "Book Chat AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b:free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -2936,
+        1768
+      ],
+      "id": "9f1d09dd-4288-4e87-81d8-74f6d9617d25",
+      "name": "OpenRouter Chat Model Book",
+      "credentials": {
+        "openRouterApi": {
+          "id": "ARTKZ3WHDZPWwPWR",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}_book",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -2808,
+        1768
+      ],
+      "id": "ac4ccf48-3979-4a28-8530-09c31962f2c9",
+      "name": "Book Chat Memory"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -2592,
+        1552
+      ],
+      "id": "68e5145b-4d81-4039-ade2-fec43ee931df",
+      "name": "Send Book Chat Reply",
+      "webhookId": "9c22e17d-3cd3-4bc9-b88b-8cca1b721aca",
+      "credentials": {
+        "telegramApi": {
+          "id": "z5LPoETS7bzJADFu",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Session Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "if fields all done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Init Results Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor and get dataset1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor and get dataset1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Collect Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "If Score is high",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "get high scored book",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if isnot direct pdf": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Direct PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download": {
+      "main": [
+        [
+          {
+            "node": "If link opened",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If link opened": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Score is high": {
+      "main": [
+        [
+          {
+            "node": "Push Qualifying Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get high scored book": {
+      "main": [
+        [
+          {
+            "node": "Send a document1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract Final Book Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "if fields all done": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor and get dataset",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Results Store": {
+      "main": [
+        [
+          {
+            "node": "if isnot direct pdf",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Direct PDF": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push Qualifying Result": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Results": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Final Book Text": {
+      "main": [
+        [
+          {
+            "node": "Save Book Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Book Session": {
+      "main": [
+        [
+          {
+            "node": "Send Book Chat Intro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Session Router": {
+      "main": [
+        [
+          {
+            "node": "Is Reset Command?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Reset Command?": {
+      "main": [
+        [
+          {
+            "node": "Clear Book Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is Book Chat Mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear Book Session": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Book Chat Mode?": {
+      "main": [
+        [
+          {
+            "node": "Book Chat AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Chat AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send Book Chat Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model Book": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Book Chat AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Book Chat AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "39fac881-2f6d-4ba1-a51a-4e3b57ce7712",
+  "meta": {
+    "instanceId": "5a23de1b9ca63309af2e3783d5c3088e8698866edce6d67027936437cccd3e9d"
+  },
+  "nodeGroups": [],
+  "id": "joVYKssmuFBW2ndR",
+  "tags": []
+}
